@@ -8,7 +8,7 @@
 ; ------------------------------------------------------------------
 
 #ifndef AppVersion
-  #define AppVersion "2.1.0"
+  #define AppVersion "2.1.1"
 #endif
 #define AppName "Loudnorm PRO"
 #define AppExe "LoudnormPRO.exe"

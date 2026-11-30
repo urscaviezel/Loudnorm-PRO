@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.1.1
+
+### English
+
+- Installed Windows builds can download and start the new installer directly from the update notification. Downloads show progress, can be cancelled, and are checked against the release size and SHA-256 digest before launch.
+- Updates wait until processing has finished. Settings are retained; portable builds, macOS and Linux continue to use the release download page. Versions 2.0.0 and 2.1.0 require one manual update to gain this feature.
+
+### Deutsch
+
+- Installierte Windows-Versionen können den neuen Installer direkt aus dem Update-Hinweis herunterladen und starten. Der Download zeigt den Fortschritt, lässt sich abbrechen und wird vor dem Start anhand von Dateigrösse und SHA-256-Prüfsumme des Releases geprüft.
+- Updates warten auf das Ende der Verarbeitung. Einstellungen bleiben erhalten; portable Ausgaben, macOS und Linux verwenden weiterhin die Release-Downloadseite. Versionen 2.0.0 und 2.1.0 benötigen einmalig ein manuelles Update, um diese Funktion zu erhalten.
+
 ## v2.1.0
 
 ### Neu

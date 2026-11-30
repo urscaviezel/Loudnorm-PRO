@@ -3,7 +3,10 @@ using System.Text.Json;
 
 namespace LoudnormPro.Core.Services;
 
-public sealed record ReleaseAsset(string Name, string DownloadUrl, long Size);
+public sealed record ReleaseAsset(string Name, string DownloadUrl, long Size)
+{
+    public string Digest { get; init; } = "";
+}
 
 public sealed record ReleaseInfo(string Tag, string Name, string Body, string HtmlUrl, IReadOnlyList<ReleaseAsset> Assets)
 {
@@ -41,7 +44,7 @@ public static class UpdateChecker
             foreach (var a in arr.EnumerateArray())
             {
                 var size = a.TryGetProperty("size", out var sz) && sz.TryGetInt64(out var l) ? l : 0;
-                assets.Add(new ReleaseAsset(S(a, "name"), S(a, "browser_download_url"), size));
+                assets.Add(new ReleaseAsset(S(a, "name"), S(a, "browser_download_url"), size) { Digest = S(a, "digest") });
             }
         }
 

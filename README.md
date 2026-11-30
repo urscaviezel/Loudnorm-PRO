@@ -7,11 +7,19 @@
 Batch loudness normalization for videos using **EBU R128** (two-pass `loudnorm`), FFmpeg and hardware encoding.
 Runs natively on **Windows, macOS (Apple Silicon/Intel) and Linux**.
 
-[Download version 2.1.0](https://github.com/urscaviezel/Loudnorm-PRO/releases/tag/v2.1.0) · [Report a bug](https://github.com/urscaviezel/Loudnorm-PRO/issues)
+[Download version 2.1.1 for Windows](https://github.com/urscaviezel/Loudnorm-PRO/releases/tag/v2.1.1) · [Report a bug](https://github.com/urscaviezel/Loudnorm-PRO/issues)
 
 Version 2.1.0 adds video scaling, 3D tagging, WebM with VP9 or AV1, and controls for subtitles and cover art. Hardware encoder availability depends on the platform, GPU and FFmpeg build.
 
 ![Loudnorm PRO main window during parallel analysis](Screenshot_v2.0.0.png)
+
+### Updates
+
+Version 2.1.1 restores direct updates for installed Windows builds. When a newer release includes the official installer and its SHA-256 digest, the update notification offers **Download and install**. The app downloads the installer with progress and cancellation, verifies its size and checksum, and closes only after setup starts. Setup opens with the current installation folder selected; settings are retained. Windows permission prompts and the setup wizard remain interactive.
+
+Processing must finish before updating. If download, verification or launch fails, the app stays open. Portable builds use the release download page. Existing 2.0.0 and 2.1.0 installations need one manual update to gain this feature.
+
+This release provides Windows packages and source code. The current macOS and Linux packages remain available in [version 2.1.0](https://github.com/urscaviezel/Loudnorm-PRO/releases/tag/v2.1.0); updates on those platforms still use the release page.
 
 ### Windows upgrade from v1.0.4 to v2
 
@@ -152,11 +160,19 @@ GNU GPL v3 · FFmpeg (ffmpeg.org) · Avalonia UI
 Batch-Lautheitsnormalisierung für Videos nach **EBU R128** (2-Pass `loudnorm`) mit FFmpeg und Hardware-Encoding.
 Läuft nativ auf **Windows, macOS (Apple Silicon/Intel) und Linux**.
 
-[Version 2.1.0 herunterladen](https://github.com/urscaviezel/Loudnorm-PRO/releases/tag/v2.1.0) · [Fehler melden](https://github.com/urscaviezel/Loudnorm-PRO/issues)
+[Version 2.1.1 für Windows herunterladen](https://github.com/urscaviezel/Loudnorm-PRO/releases/tag/v2.1.1) · [Fehler melden](https://github.com/urscaviezel/Loudnorm-PRO/issues)
 
 Version 2.1.0 ergänzt Videoskalierung, 3D-Kennzeichnung, WebM mit VP9 oder AV1 und Schalter für Untertitel und Coverbilder. Die Hardware-Encoder hängen von Plattform, Grafikkarte und FFmpeg ab.
 
 ![Hauptfenster von Loudnorm PRO bei paralleler Analyse](Screenshot_v2.0.0.png)
+
+### Updates
+
+Version 2.1.1 stellt direkte Updates für installierte Windows-Versionen wieder her. Wenn ein neueres Release den offiziellen Installer samt SHA-256-Prüfsumme enthält, bietet der Update-Hinweis **Herunterladen und installieren** an. Die App lädt den Installer mit Fortschrittsanzeige und Abbruchmöglichkeit herunter, prüft Dateigrösse und Prüfsumme und schliesst sich erst nach dem Start des Setups. Das Setup öffnet sich mit dem bisherigen Installationsordner als Vorgabe; Einstellungen bleiben erhalten. Windows-Berechtigungsabfragen und der Setup-Assistent bleiben interaktiv.
+
+Eine laufende Verarbeitung muss vor dem Update abgeschlossen werden. Bei Download-, Prüf- oder Startfehlern bleibt die App geöffnet. Portable Ausgaben verwenden die Release-Downloadseite. Bestehende Installationen von 2.0.0 und 2.1.0 benötigen einmalig ein manuelles Update, um diese Funktion zu erhalten.
+
+Dieses Release enthält Windows-Pakete und Quellcode. Die aktuellen macOS- und Linux-Pakete bleiben bei [Version 2.1.0](https://github.com/urscaviezel/Loudnorm-PRO/releases/tag/v2.1.0) verfügbar; Updates auf diesen Plattformen verwenden weiterhin die Release-Seite.
 
 ### Windows-Update von v1.0.4 auf v2
 

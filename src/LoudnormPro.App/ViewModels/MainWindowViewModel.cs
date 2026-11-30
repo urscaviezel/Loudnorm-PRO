@@ -31,6 +31,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private DateTime _runStarted;
     private BatchSummary? _lastSummary;
     private IMainHost? _host;
+    private bool _checkingUpdates;
 
     public MainWindowViewModel()
     {
@@ -79,6 +80,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private string _outputFolder;
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ToggleAnalysisModeCommand))] [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanEditList))] private bool _isRunning;
     [ObservableProperty] private bool _isCancelling;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ToggleAnalysisModeCommand))] [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanEditList))] private bool _isInstallingUpdate;
     [ObservableProperty] private double _overallPercent;
     [ObservableProperty] private string _percentText = "0 %";
     [ObservableProperty] private string _filesText = "0 / 0";
@@ -117,8 +119,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string ToolInstallHint => Loc.Instance["status.tool_install_hint"] + Environment.NewLine +
         string.Join(Environment.NewLine, ToolLocator.SearchRoots().Append("PATH"));
 
-    public bool CanStart => !IsRunning;
-    public bool CanEditList => !IsRunning;
+    public bool CanStart => !IsRunning && !IsInstallingUpdate;
+    public bool CanEditList => !IsRunning && !IsInstallingUpdate;
     [RelayCommand(CanExecute = nameof(CanEditList))]
     private void ToggleAnalysisMode()
     {
@@ -541,7 +543,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task Start()
     {
-        if (IsRunning) return;
+        if (!CanStart) return;
         var l = Loc.Instance;
         StatusText = l["phase.prepare"];
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
@@ -1025,7 +1027,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private async Task CheckUpdatesInternalAsync(bool manual)
     {
+        if (_checkingUpdates) return;
+        _checkingUpdates = true;
+        try { await CheckAndOfferUpdateAsync(manual); }
+        finally { _checkingUpdates = false; }
+    }
+
+    private async Task CheckAndOfferUpdateAsync(bool manual)
+    {
         var l = Loc.Instance;
+        if (IsRunning)
+        {
+            if (manual)
+                await DialogWindow.ShowMessageAsync(Host.Window, l["update.title"], l["update.busy"]);
+            return;
+        }
         if (manual) AddLog(LogLevel.Muted, l["update.checking"]);
         ReleaseInfo release;
         try
@@ -1046,20 +1062,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        if (!manual && IsRunning) return;
+        if (IsRunning) return;
 
         var d = new DialogWindow(l["update.title"], 600);
+        var canInstall = WindowsUpdate.CanInstall(release);
         d.AddText(l.F("update.available", ("version", release.Version)), "h3");
         d.AddText(l.F("update.available.hint", ("current", AppInfo.Version)), "muted");
+        if (canInstall) d.AddText(l["update.install_hint"], "muted");
         if (!string.IsNullOrWhiteSpace(release.Body))
         {
             d.AddText(l["update.notes"], "label");
             d.AddControl(new Avalonia.Controls.Border { Classes = { "inset" }, Padding = new Thickness(12), Child = DialogWindow.Markdownish(release.Body) });
         }
         d.AddButton(l["common.close"], false, isCancel: true);
-        d.AddButton(l["update.download"], true, primary: true, isDefault: true);
+        d.AddButton(l["update.download"], "website", primary: !canInstall, isDefault: !canInstall);
+        if (canInstall) d.AddButton(l["update.install"], "install", primary: true, isDefault: true);
         var r = await d.ShowDialog<object?>(Host.Window);
-        if (r is true) PlatformHelpers.OpenUrl(release.HtmlUrl);
+        if (r is "website") PlatformHelpers.OpenUrl(release.HtmlUrl);
+        if (r is "install" && !IsRunning)
+        {
+            SaveSettings();
+            IsInstallingUpdate = true;
+            try
+            {
+                if (await WindowsUpdate.DownloadAndStartAsync(Host.Window, release)) Host.Window.Close();
+            }
+            finally { IsInstallingUpdate = false; }
+        }
     }
 
     [RelayCommand]

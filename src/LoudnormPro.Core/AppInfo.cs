@@ -28,7 +28,7 @@ public static class AppInfo
             var plus = info.IndexOf('+');
             return plus > 0 ? info[..plus] : info;
         }
-        return asm.GetName().Version?.ToString(3) ?? "2.1.0";
+        return asm.GetName().Version?.ToString(3) ?? "2.1.1";
     }
 
     private static string ResolveBuildDate()

@@ -17,7 +17,7 @@ if not defined LOUDNORM_DOTNET (
 
 set "VERSION="
 for /f "tokens=3 delims=<>" %%v in ('findstr /c:"<Version>" Directory.Build.props') do set "VERSION=%%v"
-if "%VERSION%"=="" set "VERSION=2.1.0"
+if "%VERSION%"=="" set "VERSION=2.1.1"
 
 set "ISCC="
 for /f "usebackq delims=" %%i in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\setup-windows.ps1 -FindInno`) do set "ISCC=%%i"
