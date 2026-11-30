@@ -8,7 +8,7 @@
 ; ------------------------------------------------------------------
 
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "2.1.0"
 #endif
 #define AppName "Loudnorm PRO"
 #define AppExe "LoudnormPRO.exe"
@@ -73,6 +73,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#SourceDir}\Languages\*.json"; DestDir: "{app}\Languages"; Flags: ignoreversion
+Source: "{#SourceDir}\Bedienungsanleitung.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

@@ -29,6 +29,11 @@ public sealed class FileJob
     /// <summary>Datei, in die ffmpeg schreibt (im Ueberschreib-Modus temporaer).</summary>
     public required string EncodeOutput { get; init; }
     public bool OverwriteOriginal { get; init; }
+    public string? OutputStereoMode { get; set; }
+    public IReadOnlyList<string> SubtitleCodecs { get; init; } = [];
+    public bool HasCoverArt { get; init; }
+    public (int Width, int Height) OutputSize { get; set; }
+    public string GeometryFilter { get; set; } = "";
     public double DurationSeconds { get; set; } = 1;
     public IReadOnlyList<AudioStreamInfo> AudioStreams { get; set; } = Array.Empty<AudioStreamInfo>();
     public List<int> SelectedIndices { get; set; } = new();
@@ -46,6 +51,9 @@ public sealed record FileResult
     public required string Status { get; init; }
     public string Phase { get; init; } = string.Empty;
     public string Details { get; init; } = string.Empty;
+    public string DiagnosticDetails { get; init; } = string.Empty;
+    internal string LogDetails => string.IsNullOrEmpty(DiagnosticDetails) ? Details :
+        string.IsNullOrEmpty(Details) ? DiagnosticDetails : Details + " | " + DiagnosticDetails;
     public required string DisplayName { get; init; }
     public TimeSpan Elapsed { get; init; }
     /// <summary>Gemessene Lautheit vorher (LUFS, erste normalisierte Spur).</summary>

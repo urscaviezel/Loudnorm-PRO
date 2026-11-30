@@ -66,7 +66,7 @@ public sealed class ResumeStore
             if (!exists) w.WriteLine(Csv.Line(Header));
             w.WriteLine(Csv.Line(
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-                r.File, r.Output, r.Status, r.Phase, r.Details));
+                r.File, r.Output, r.Status, r.Phase, r.LogDetails));
         }
     }
 

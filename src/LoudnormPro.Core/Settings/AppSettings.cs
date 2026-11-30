@@ -19,6 +19,7 @@ public sealed class AppSettings
     [JsonPropertyName("preferred_language")] public string PreferredLanguage { get; set; } = "de";
     [JsonPropertyName("prefer_first")] public bool PreferFirst { get; set; } = true;
     [JsonPropertyName("resume_jobs")] public bool ResumeJobs { get; set; } = true;
+    public VideoGeometry Geometry { get; set; } = new() { Width = VideoGeometry.DefaultScaleWidth };
     [JsonPropertyName("video")] public string Video { get; set; } = VideoModes.Copy;
     [JsonPropertyName("video_preset")] public string VideoPreset { get; set; } = VideoModes.DefaultPreset;
     [JsonPropertyName("video_bitrate")] public string VideoBitrate { get; set; } = string.Empty;
@@ -27,6 +28,8 @@ public sealed class AppSettings
     [JsonPropertyName("custom_video_mbps")] public decimal CustomVideoMbps { get; set; } = 8;
     [JsonPropertyName("tag_mode")] public string TagMode { get; set; } = "default";
     [JsonPropertyName("custom_tag")] public string CustomTag { get; set; } = "_norm";
+    [JsonPropertyName("keep_cover_art")] public bool KeepCoverArt { get; set; } = true;
+    [JsonPropertyName("keep_subtitles")] public bool KeepSubtitles { get; set; } = true;
     [JsonPropertyName("output_format")] public string OutputFormat { get; set; } = "auto";
     [JsonPropertyName("jobs")] public string Jobs { get; set; } = "Auto";
     /// <summary>v1: "Deutsch"/"English" - wird nur noch zur Migration gelesen.</summary>
@@ -115,6 +118,7 @@ public sealed class AppSettings
     /// <summary>Korrigiert ungueltige Werte (z. B. aus einer von Hand bearbeiteten Datei).</summary>
     public void Normalize()
     {
+        Geometry ??= new();
         if (!AudioCodecs.Contains(Audio)) Audio = "AAC";
         if (!BitratesFor(Audio).Contains(AudioBitrate)) AudioBitrate = DefaultAudioBitrate(Audio);
         if (!Media.FileNaming.ValidTag(CustomTag)) CustomTag = "_norm";
@@ -164,6 +168,7 @@ public sealed record ProcessingProfile
     [JsonPropertyName("audio_track_mode")] public string AudioTrackMode { get; set; } = "auto";
     [JsonPropertyName("preferred_language")] public string PreferredLanguage { get; set; } = "de";
     [JsonPropertyName("prefer_first")] public bool PreferFirst { get; set; } = true;
+    public VideoGeometry Geometry { get; set; } = new() { Width = VideoGeometry.DefaultScaleWidth };
     [JsonPropertyName("video")] public string Video { get; set; } = VideoModes.Copy;
     [JsonPropertyName("video_preset")] public string VideoPreset { get; set; } = VideoModes.DefaultPreset;
     [JsonPropertyName("video_bitrate")] public string VideoBitrate { get; set; } = string.Empty;
@@ -172,6 +177,8 @@ public sealed record ProcessingProfile
     [JsonPropertyName("custom_video_mbps")] public decimal CustomVideoMbps { get; set; } = 8;
     [JsonPropertyName("tag_mode")] public string TagMode { get; set; } = "default";
     [JsonPropertyName("custom_tag")] public string CustomTag { get; set; } = "_norm";
+    [JsonPropertyName("keep_cover_art")] public bool KeepCoverArt { get; set; } = true;
+    [JsonPropertyName("keep_subtitles")] public bool KeepSubtitles { get; set; } = true;
     [JsonPropertyName("output_format")] public string OutputFormat { get; set; } = "auto";
     [JsonPropertyName("jobs")] public string Jobs { get; set; } = "Auto";
 
@@ -187,6 +194,7 @@ public sealed record ProcessingProfile
         AudioTrackMode = s.AudioTrackMode,
         PreferredLanguage = s.PreferredLanguage,
         PreferFirst = s.PreferFirst,
+        Geometry = s.Geometry,
         Video = s.Video,
         VideoPreset = s.VideoPreset,
         VideoBitrate = s.VideoBitrate,
@@ -195,6 +203,8 @@ public sealed record ProcessingProfile
         CustomVideoMbps = s.CustomVideoMbps,
         TagMode = s.TagMode,
         CustomTag = s.CustomTag,
+        KeepCoverArt = s.KeepCoverArt,
+        KeepSubtitles = s.KeepSubtitles,
         OutputFormat = s.OutputFormat,
         Jobs = s.Jobs,
     };
@@ -210,6 +220,7 @@ public sealed record ProcessingProfile
         s.AudioTrackMode = AudioTrackMode;
         s.PreferredLanguage = PreferredLanguage;
         s.PreferFirst = PreferFirst;
+        s.Geometry = Geometry;
         s.Video = Video;
         s.VideoPreset = VideoPreset;
         s.VideoBitrate = VideoBitrate;
@@ -218,6 +229,8 @@ public sealed record ProcessingProfile
         s.CustomVideoMbps = CustomVideoMbps;
         s.TagMode = TagMode;
         s.CustomTag = CustomTag;
+        s.KeepCoverArt = KeepCoverArt;
+        s.KeepSubtitles = KeepSubtitles;
         s.OutputFormat = OutputFormat;
         s.Jobs = Jobs;
         s.ActiveProfile = Name;

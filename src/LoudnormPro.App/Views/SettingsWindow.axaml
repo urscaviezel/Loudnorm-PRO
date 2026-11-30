@@ -151,12 +151,38 @@
             </Grid>
             <TextBlock Classes="hint" Text="{l:T audio.format_hint}" />
             <TextBlock Classes="hint" Text="{l:T error.codec_container}" IsVisible="{Binding IncompatibleFormat}" />
+            <CheckBox Margin="0,4,0,12" Content="{l:T video.keep_subtitles}" IsChecked="{Binding KeepSubtitles}" />
+            <CheckBox Margin="0,0,0,12" Content="{l:T video.keep_cover_art}" IsChecked="{Binding KeepCoverArt}" ToolTip.Tip="{l:T video.keep_cover_art.hint}" />
           </StackPanel>
 
           <!-- ========== Video ========== -->
           <StackPanel IsVisible="{Binding IsVideo}">
             <TextBlock Classes="pagetitle" Text="{l:T settings.video.title}" />
             <TextBlock Classes="pagedesc" Text="{l:T settings.video.desc}" />
+            <StackPanel Spacing="14" Margin="0,6,0,22">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="flabel" Text="{l:T geometry.title}" />
+                <ComboBox ItemsSource="{Binding GeometryModes}" SelectedItem="{Binding GeometryMode}" />
+                <TextBlock Classes="hint" Text="{l:T settings.video.copy.hint}" IsVisible="{Binding IsCopyPreset}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding IsScaling}">
+                <CheckBox Content="{l:T geometry.keep-aspect}" IsChecked="{Binding KeepAspect}" />
+                <TextBlock Classes="flabel" IsVisible="{Binding !KeepAspect}" Text="{l:T geometry.width}" />
+                <NumericUpDown HorizontalAlignment="Left" Width="160" IsVisible="{Binding !KeepAspect}" Value="{Binding ScaleWidth}" Minimum="2" Maximum="8192" Increment="2" FormatString="0" />
+                <TextBlock Classes="flabel" Text="{l:T geometry.height}" Margin="0,4,0,0" />
+                <NumericUpDown HorizontalAlignment="Left" Width="160" Value="{Binding ScaleHeight}" Minimum="2" Maximum="8192" Increment="2" FormatString="0" />
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding IsStereo}">
+                <TextBlock Classes="flabel" Text="{l:T geometry.source}" />
+                <ComboBox ItemsSource="{Binding StereoLayouts}" SelectedItem="{Binding StereoLayout}" />
+                <CheckBox Content="{l:T geometry.right}" IsChecked="{Binding RightFirst}" />
+              </StackPanel>
+              <StackPanel Spacing="8" IsVisible="{Binding GeometryActive}">
+                <CheckBox Content="{l:T geometry.audio}" IsChecked="{Binding CopyAudio}" />
+                <TextBlock Classes="hint" Text="{Binding GeometryHint}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding GeometryPreview}" IsVisible="{Binding !!GeometryPreview.Length}" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
             <Grid Classes="fld" ColumnDefinitions="180,*">
               <TextBlock Classes="flabel" Text="{l:T settings.video.detected}" />
               <ItemsControl Grid.Column="1" ItemsSource="{Binding EncoderChips}">
@@ -214,6 +240,8 @@
               <TextBlock Grid.Row="1" Grid.Column="1" Classes="hint" Text="{l:T video.format.hint}" />
             </Grid>
             <TextBlock Classes="hint" Text="{l:T error.codec_container}" IsVisible="{Binding IncompatibleFormat}" />
+            <CheckBox Margin="0,4,0,12" Content="{l:T video.keep_subtitles}" IsChecked="{Binding KeepSubtitles}" />
+            <CheckBox Margin="0,0,0,12" Content="{l:T video.keep_cover_art}" IsChecked="{Binding KeepCoverArt}" ToolTip.Tip="{l:T video.keep_cover_art.hint}" />
             <Grid Classes="fld" ColumnDefinitions="180,*" RowDefinitions="Auto,Auto">
               <TextBlock Classes="flabel" Text="{l:T tag.label}" />
               <ComboBox Grid.Column="1" ItemsSource="{Binding TagModes}" ToolTip.Tip="{l:T tag.hint}" SelectedItem="{Binding SelectedTagMode}" />

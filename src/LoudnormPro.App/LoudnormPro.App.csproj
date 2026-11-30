@@ -32,6 +32,8 @@
     <EmbeddedResource Include="Languages\*.json" LogicalName="Languages.%(Filename)%(Extension)" />
     <None Include="Languages\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <EmbeddedResource Include="..\..\CHANGELOG.md" Link="CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <None Include="..\..\docs\Bedienungsanleitung.txt" Link="Bedienungsanleitung.txt"
+          CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- Debug-Builds und der portable Windows-Publish speichern neben der EXE. -->
     <None Include="portable.mode" CopyToOutputDirectory="PreserveNewest" Condition="'$(Configuration)' == 'Debug'" />
     <None Update="portable.mode" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true"

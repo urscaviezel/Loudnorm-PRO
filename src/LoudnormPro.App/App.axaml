@@ -195,6 +195,14 @@
         <ColorPaletteResources x:Key="Light" Accent="#0A8FB5" RegionColor="#F0F4FB" />
       </FluentTheme.Palettes>
     </FluentTheme>
+    <!-- Keep hover help inside the owner window so opening it leaves the pointer with the control. -->
+    <Style Selector=":is(Control)">
+      <Setter Property="ToolTip.ShouldUseOverlayLayer" Value="True" />
+    </Style>
+    <Style Selector="ToolTip">
+      <Setter Property="IsHitTestVisible" Value="False" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
     <Style Selector=":is(Window).tipsOff :is(Control)">
       <Setter Property="ToolTip.ServiceEnabled" Value="False" />
     </Style>

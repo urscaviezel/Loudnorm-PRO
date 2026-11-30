@@ -11,8 +11,9 @@ OUT="$ROOT/publish/linux"
 PUB="$OUT/Loudnorm_PRO"
 VERSION=$(grep -m1 '<Version>' "$ROOT/Directory.Build.props" | sed -E 's/.*<Version>(.*)<\/Version>.*/\1/')
 
+DOTNET=$(bash "$ROOT/tools/setup-unix.sh" --find-dotnet)
 rm -rf "$PUB"
-dotnet publish "$PROJ" -c Release -r "$RID" --self-contained true -p:PublishSingleFile=true -o "$PUB"
+"$DOTNET" publish "$PROJ" -c Release -r "$RID" --self-contained true -p:PublishSingleFile=true -o "$PUB"
 cp "$ROOT/src/LoudnormPro.App/Assets/loudnorm-256.png" "$PUB/loudnorm.png"
 
 cat > "$PUB/loudnorm-pro.desktop" <<DESK

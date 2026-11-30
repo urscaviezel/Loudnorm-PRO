@@ -26,8 +26,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly EncoderCapabilities _caps;
     private bool _syncingProfile;
 
-    public SettingsViewModel(AppSettings source, EncoderCapabilities caps, string? resolvedFfmpeg, string? resolvedFfprobe)
+    public SettingsViewModel(AppSettings source, EncoderCapabilities caps, string? resolvedFfmpeg, string? resolvedFfprobe, MediaInfo? previewSource = null)
     {
+        _previewSource = previewSource;
         _caps = caps;
         var l = Loc.Instance;
 
@@ -60,12 +61,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         EncoderChips = new()
         {
             new() { Name = VideoModes.AvcNvenc, Available = caps.AvcNvenc },
+            new() { Name = VideoModes.AvcAmf, Available = caps.AvcAmf },
             new() { Name = VideoModes.X264, Available = caps.X264 },
             new() { Name = "HEVC NVENC", Available = caps.Nvenc },
             new() { Name = "HEVC AMF", Available = caps.Amf },
             new() { Name = "HEVC VAAPI", Available = caps.Vaapi },
             new() { Name = "VideoToolbox", Available = caps.VideoToolbox },
             new() { Name = "x265 (CPU)", Available = caps.X265 },
+            new() { Name = VideoModes.Vp9, Available = caps.Vp9 },
+            new() { Name = VideoModes.Av1Nvenc, Available = caps.Av1Nvenc },
+            new() { Name = VideoModes.Av1Amf, Available = caps.Av1Amf },
+            new() { Name = VideoModes.Av1Vaapi, Available = caps.Av1VaapiDevice != null },
+            new() { Name = VideoModes.Av1, Available = caps.Av1 },
         };
         VideoModeOptions = caps.AvailableModes().Select(m => new OptionItem(m, m)).ToList();
 
@@ -77,6 +84,63 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     // ----- Seiten -----
+    private readonly MediaInfo? _previewSource;
+    private static List<OptionItem> GeometryItems(params string[] keys) =>
+        keys.Select(k => new OptionItem(k, Loc.Instance["geometry." + k])).ToList();
+    public List<OptionItem> GeometryModes { get; } = GeometryItems("off", "encode", "scale", "tb", "tb4k", "tag");
+    public List<OptionItem> StereoLayouts { get; } = GeometryItems("auto", "full-sbs", "half-sbs", "full-tb", "half-tb");
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GeometryPreview), nameof(IsStereo), nameof(IsScaling), nameof(GeometryActive), nameof(GeometryHint), nameof(IsCopyPreset))]
+    private OptionItem? _geometryMode;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GeometryPreview))] private OptionItem? _stereoLayout;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GeometryPreview))] private bool _rightFirst;
+    [ObservableProperty] private bool _copyAudio;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GeometryPreview))] private int _scaleHeight = VideoGeometry.DefaultScaleHeight;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GeometryPreview))] private int _scaleWidth = VideoGeometry.DefaultScaleWidth;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GeometryPreview), nameof(GeometryHint))]
+    private bool _keepAspect = true;
+    public string GeometryHint => Loc.Instance["geometry.hint-" + (GeometryMode?.Key switch { "scale" => KeepAspect ? "scale" : "stretch", "tag" => "tag", _ => "tb" })];
+    public bool IsCopyPreset => GeometryMode?.Key == "off";
+    public bool GeometryActive => GeometryMode?.Key is "scale" or "tb" or "tb4k" or "tag";
+    public bool IsStereo => GeometryActive && !IsScaling;
+    partial void OnGeometryModeChanged(OptionItem? value)
+    {
+        if (value?.Key is "off" or "tag") SelectedVideoMode = VideoModeOptions.First(o => o.Key == VideoModes.Copy);
+        if (!_syncingProfile && value?.Key is "encode" or "scale" or "tb" or "tb4k" && IsCopyMode)
+        {
+            var preferred = new[] { VideoModes.Nvenc, VideoModes.Amf, VideoModes.VideoToolbox, VideoModes.Vaapi, VideoModes.AvcAmf, VideoModes.X265, VideoModes.X264 };
+            var available = preferred.Select(key => VideoModeOptions.FirstOrDefault(o => o.Key == key)).FirstOrDefault(o => o != null);
+            if (available != null) SelectedVideoMode = available;
+        }
+        RefreshCompatibility();
+    }
+    partial void OnCopyAudioChanged(bool value) => RefreshCompatibility();
+
+    public bool IsScaling => GeometryMode?.Key == "scale";
+    private VideoGeometry CurrentGeometry() => new()
+    {
+        Mode = GeometryMode?.Key == "encode" ? "off" : GeometryMode?.Key ?? "off", Layout = StereoLayout?.Key ?? "auto",
+        RightFirst = RightFirst, CopyAudio = CopyAudio, KeepAspect = KeepAspect,
+        Width = Math.Clamp(ScaleWidth, 2, 8192) / 2 * 2, Height = Math.Clamp(ScaleHeight, 2, 8192) / 2 * 2
+    };
+    public string GeometryPreview
+    {
+        get
+        {
+            if (!GeometryActive || _previewSource is not { Width: > 0 } source) return "";
+            try
+            {
+                var g = CurrentGeometry().Resolve(source);
+                var target = g.Plan(source);
+                string eye = g.Mode is "tb" or "tb4k" ? $" ({target.Width} × {target.Height / 2} {Loc.Instance["geometry.eye"]})" : "";
+                string tag = string.IsNullOrEmpty(source.StereoTag) ? "" : $" [{source.StereoTag}]";
+                string layout = IsStereo && StereoLayout?.Key == "auto" ? (g.Mode == "tag" ? (g.Layout.EndsWith("-sbs") ? "Side-by-Side" : "Top/Bottom") : Loc.Instance["geometry." + g.Layout]) + " · " +
+                    Loc.Instance[g.RightFirst ? "geometry.right-order" : "geometry.left-order"] + "\n" : "";
+                return $"{layout}{source.Width} × {source.Height}{tag} → {target.Width} × {target.Height}{eye}";
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or OverflowException) { return ex.Message; }
+        }
+    }
+
     public List<SettingsPage> Pages { get; }
     [ObservableProperty] private SettingsPage _selectedPage;
     public bool IsNorm => SelectedPage.Key == "norm";
@@ -207,7 +271,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         VideoOption("speed", "Speed", "video.preset.P1"),
     };
     [ObservableProperty] private OptionItem? _selectedAmfPreset;
-    public bool ShowAmfPreset => SelectedVideoMode?.Key == VideoModes.Amf;
+    public bool ShowAmfPreset => VideoModes.UsesAmf(SelectedVideoMode?.Key);
     public List<OptionItem> RateModes { get; } = new() { new("QP", "QP"), new("bitrate", Loc.Instance["video.bitrate"]) };
     public List<OptionItem> Formats { get; } = new() { new("auto", Loc.Instance["common.auto"]), new("mkv", "Matroska (.mkv)"), new("mp4", "MP4 (.mp4)"), new("mov", "QuickTime (.mov)"), new("ts", "MPEG-TS (.ts)"), new("webm", "WebM (.webm)") };
     public List<OptionItem> VideoRates { get; } = VideoModes.Bitrates.Select(n => VideoOption(n, $"{n} Mbit/s", "video.rate." + n))
@@ -221,7 +285,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private OptionItem? _selectedFormat;
     [ObservableProperty] private decimal? _customMbps = 8;
     public bool IsCopyMode => SelectedVideoMode?.Key == VideoModes.Copy;
-    public bool ShowPreset => SelectedVideoMode?.Key is VideoModes.Nvenc or VideoModes.AvcNvenc;
+    public bool ShowPreset => SelectedVideoMode?.Key is VideoModes.Nvenc or VideoModes.AvcNvenc or VideoModes.Av1Nvenc;
     public bool ShowRateMode => VideoModes.SupportsQp(SelectedVideoMode?.Key);
     public bool ShowQp => ShowRateMode && SelectedRateMode?.Key == "QP";
     public bool ShowBitrate => !IsCopyMode && !ShowQp;
@@ -232,9 +296,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _customTag = "_norm";
     public bool ShowCustomTag => SelectedTagMode?.Key == "custom";
     public bool InvalidTag => ShowCustomTag && !FileNaming.ValidTag(CustomTag);
-    public bool IncompatibleFormat => !AnalyzeOnly && SelectedFormat is { Key: not "auto" } format &&
-        (!FileNaming.SupportsAudio("." + format.Key, AppSettings.EncoderFor(SelectedCodec)) ||
-         (format.Key == "webm" && !IsCopyMode));
+    public bool IncompatibleFormat => !AnalyzeOnly && !IsStereo && SelectedFormat is { Key: not "auto" } format &&
+        ((!(GeometryActive && CopyAudio) && !FileNaming.SupportsAudio("." + format.Key, AppSettings.EncoderFor(SelectedCodec))) ||
+         !VideoModes.SupportsContainer(SelectedVideoMode?.Key, "." + format.Key));
     public bool CanApply => !InvalidTag && !IncompatibleFormat && (!ShowCustom || CustomMbps is >= 0.001m and <= 1000m);
 
     partial void OnSelectedTagModeChanged(OptionItem? value)
@@ -257,6 +321,13 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnSelectedVideoModeChanged(OptionItem? value)
     {
+        if (value != null && GeometryMode != null)
+        {
+            if (value.Key == VideoModes.Copy && GeometryMode.Key != "tag")
+                GeometryMode = GeometryModes.First(x => x.Key == "off");
+            else if (value.Key != VideoModes.Copy && GeometryMode.Key is "off" or "tag")
+                GeometryMode = GeometryModes.First(x => x.Key == "encode");
+        }
         RefreshCompatibility();
         OnPropertyChanged(nameof(ShowPreset));
         OnPropertyChanged(nameof(ShowAmfPreset));
@@ -283,6 +354,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private OptionItem? _selectedJobs;
     [ObservableProperty] private bool _resume;
     [ObservableProperty] private bool _overwrite;
+    [ObservableProperty] private bool _keepSubtitles;
+    [ObservableProperty] private bool _keepCoverArt;
     [ObservableProperty] private bool _preserveTimestamp;
     public List<OptionItem> AfterOptions { get; }
     [ObservableProperty] private OptionItem? _selectedAfter;
@@ -378,9 +451,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedTagMode = TagModes.FirstOrDefault(x => x.Key == s.TagMode) ?? TagModes[0];
         CustomTag = s.CustomTag;
 
-        SelectedVideoMode = VideoModeOptions.FirstOrDefault(o => o.Key == s.Video) ?? VideoModeOptions[0];
+        var initialVideo = VideoModeOptions.FirstOrDefault(o => o.Key == s.Video) ?? VideoModeOptions[0];
+        var initialMode = s.Geometry.Mode == "off" && initialVideo.Key != VideoModes.Copy ? "encode" : s.Geometry.Mode;
+        GeometryMode = GeometryModes.FirstOrDefault(x => x.Key == initialMode) ?? GeometryModes[0];
+        SelectedVideoMode = s.Geometry.Mode == "tag" ? VideoModeOptions[0] : initialVideo;
+        StereoLayout = StereoLayouts.FirstOrDefault(x => x.Key == s.Geometry.Layout) ?? StereoLayouts[0];
+        RightFirst = s.Geometry.RightFirst;
+        CopyAudio = s.Geometry.CopyAudio;
+        ScaleHeight = s.Geometry.Height;
+        KeepAspect = s.Geometry.KeepAspect;
+        ScaleWidth = s.Geometry.Width > 0 ? s.Geometry.Width : VideoGeometry.DefaultScaleWidth;
         SelectedPreset = PresetOptions.First(o => o.Key == VideoModes.NormalizePreset(s.VideoPreset));
-        SelectedAmfPreset = AmfPresets.First(x => x.Key == (s.Video == VideoModes.Amf ? VideoModes.AmfPreset(s.VideoPreset) : "balanced"));
+        SelectedAmfPreset = AmfPresets.First(x => x.Key == (VideoModes.UsesAmf(s.Video) ? VideoModes.AmfPreset(s.VideoPreset) : "balanced"));
         SelectedRateMode = RateModes.FirstOrDefault(x => x.Key == s.VideoRateMode) ?? RateModes[0];
         SelectedVideoRate = VideoRates.FirstOrDefault(x => x.Key == s.VideoBitrate) ?? VideoRates.First(x => x.Key == "8");
         SelectedQp = QpOptions[Math.Clamp(s.VideoQp, 14, 27) - 14];
@@ -390,6 +472,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedJobs = JobOptions.FirstOrDefault(o => o.Key == s.Jobs) ?? JobOptions[0];
         Resume = s.ResumeJobs;
         Overwrite = s.OverwriteOriginal;
+        KeepCoverArt = s.KeepCoverArt;
+        KeepSubtitles = s.KeepSubtitles;
         PreserveTimestamp = s.PreserveTimestamp;
         SelectedAfter = AfterOptions.FirstOrDefault(o => o.Key == s.AfterCompletion) ?? AfterOptions[0];
         Notify = s.NotifyOnFinish;
@@ -420,8 +504,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         s.CustomTag = CustomTag;
         s.AudioBitrate = SelectedBitrate ?? AppSettings.DefaultAudioBitrate(SelectedCodec);
         s.Video = SelectedVideoMode?.Key ?? VideoModes.Copy;
+        s.Geometry = CurrentGeometry();
         s.VideoPreset = SelectedPreset?.Key ?? VideoModes.DefaultPreset;
-        if (s.Video == VideoModes.Amf && SelectedAmfPreset?.Key != VideoModes.AmfPreset(s.VideoPreset))
+        if (VideoModes.UsesAmf(s.Video) && SelectedAmfPreset?.Key != VideoModes.AmfPreset(s.VideoPreset))
             s.VideoPreset = SelectedAmfPreset?.Key switch { "quality" => "P7", "speed" => "P3", _ => "P5" };
         s.VideoRateMode = SelectedRateMode?.Key ?? "QP";
         s.VideoQp = int.TryParse(SelectedQp?.Key, out var qp) ? qp : 21;
@@ -431,6 +516,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         s.Jobs = SelectedJobs?.Key ?? "Auto";
         s.ResumeJobs = Resume;
         s.OverwriteOriginal = Overwrite;
+        s.KeepCoverArt = KeepCoverArt;
+        s.KeepSubtitles = KeepSubtitles;
         s.PreserveTimestamp = PreserveTimestamp;
         s.AfterCompletion = SelectedAfter?.Key ?? "none";
         s.NotifyOnFinish = Notify;

@@ -260,27 +260,36 @@ public sealed partial class MainWindowViewModel : ObservableObject
         AudioChips.Clear();
         VideoChips.Clear();
         JobChips.Clear();
-        AudioChips.Add(new() { Command = OpenSettingsCommand, Text = string.Create(inv, $"{t.Integrated:0.#} LUFS · TP {t.TruePeak:0.#}"), Page = "norm" });
-        AudioChips.Add(new() { Command = OpenSettingsCommand, Text = $"{s.Audio} {s.AudioBitrate}".TrimEnd(), Page = "audio" });
-        var language = s.PreferredLanguage == AudioTrackSelector.Original ? l["chip.original"] : l["lang." + s.PreferredLanguage];
-        var mode = s.TrackMode switch
+        bool copyAudio = s.Geometry.Active && s.Geometry.CopyAudio && !s.AnalyzeOnly;
+        if (copyAudio)
+            AudioChips.Add(new() { Command = OpenSettingsCommand, Text = "Audio COPY", Page = "video" });
+        else
         {
-            AudioTrackMode.All => l["trackmode.all"],
-            AudioTrackMode.PreferredOnly => l.F("chip.language_only", ("lang", language)),
-            _ => $"{l["common.auto"]} · {language}",
-        };
-        AudioChips.Add(new() { Command = OpenSettingsCommand, Text = mode, Page = "norm" });
+            AudioChips.Add(new() { Command = OpenSettingsCommand, Text = string.Create(inv, $"{t.Integrated:0.#} LUFS · TP {t.TruePeak:0.#}"), Page = "norm" });
+            AudioChips.Add(new() { Command = OpenSettingsCommand, Text = $"{s.Audio} {s.AudioBitrate}".TrimEnd(), Page = "audio" });
+            var language = s.PreferredLanguage == AudioTrackSelector.Original ? l["chip.original"] : l["lang." + s.PreferredLanguage];
+            var mode = s.TrackMode switch
+            {
+                AudioTrackMode.All => l["trackmode.all"],
+                AudioTrackMode.PreferredOnly => l.F("chip.language_only", ("lang", language)),
+                _ => $"{l["common.auto"]} · {language}",
+            };
+            AudioChips.Add(new() { Command = OpenSettingsCommand, Text = mode, Page = "norm" });
+        }
         var video = Caps.Supports(s.Video) || Caps == EncoderCapabilities.None ? s.Video : VideoModes.Copy;
+        if (s.Geometry.Mode == "tag" && !s.AnalyzeOnly) video = VideoModes.Copy;
         VideoChips.Add(new() { Command = OpenSettingsCommand, Text = l.F("chip.video", ("mode", video.Replace("HEVC ", string.Empty))), Page = "video" });
-        var format = FileNaming.IsExplicitFormat(s.OutputFormat) ? "." + s.OutputFormat : l["common.auto"];
+        if (s.Geometry.Active && !s.AnalyzeOnly)
+            VideoChips.Add(new() { Command = OpenSettingsCommand, Text = l["geometry." + s.Geometry.Mode], Page = "video" });
+        var format = s.Geometry.Stereo && !s.AnalyzeOnly ? ".mkv" : FileNaming.IsExplicitFormat(s.OutputFormat) ? "." + s.OutputFormat : l["common.auto"];
         VideoChips.Add(new() { Command = OpenSettingsCommand, Text = $"{l["video.format"]}: {format}", Page = "video" });
         var jobs = s.JobsManual?.ToString(inv) ?? l["common.auto"];
-        VideoChips.Add(new() { Command = OpenSettingsCommand, Text = l.F("chip.jobs", ("jobs", jobs)), Page = "jobs" });
+        JobChips.Add(new() { Command = OpenSettingsCommand, Text = l.F("chip.jobs", ("jobs", jobs)), Page = "jobs" });
         JobChips.Add(new() { Command = OpenSettingsCommand, Text = l.F("chip.resume", ("state", s.ResumeJobs ? l["common.on"] : l["common.off"])), Page = "jobs" });
         if (s.OverwriteOriginal) JobChips.Add(new() { Command = OpenSettingsCommand, Text = "⚠ " + l["chip.overwrite"], Page = "jobs", IsWarning = true });
         JobChips.Add(new()
         {
-            Text = l[s.AnalyzeOnly ? "chip.analyze_only" : "mode.normalize"],
+            Text = copyAudio ? "Audio COPY" : l[s.AnalyzeOnly ? "chip.analyze_only" : "mode.normalize"],
             IsWarning = s.AnalyzeOnly,
             IsNormalizeMode = !s.AnalyzeOnly,
             Command = ToggleAnalysisModeCommand,
@@ -419,6 +428,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (IsRunning) return;
         Files.Clear();
         _fileIndex.Clear();
+        OverallPercent = 0;
+        PercentText = "0 %";
+        FilesText = "0 / 0";
+        ElapsedText = "00:00";
+        EtaText = "--:--";
+        SetState("progress.state.ready");
+        if (_host != null) TaskbarProgress.Clear(_host.NativeHandle);
         SelectedFile = null;
         _lastSummary = null;
         Tracks.Clear();
@@ -527,6 +543,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (IsRunning) return;
         var l = Loc.Instance;
+        StatusText = l["phase.prepare"];
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        try
+        {
+            await StartBatchAsync();
+        }
+        finally
+        {
+            if (!IsRunning && StatusText == l["phase.prepare"]) RefreshStatus();
+        }
+    }
+
+    private async Task StartBatchAsync()
+    {
+        var l = Loc.Instance;
         ResolveTools();
 
         if (FfmpegPath == null)
@@ -617,6 +648,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         finally
         {
+            // Drain posted worker updates before accepting edits for the next batch.
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             _elapsedTimer.Stop();
             IsRunning = false;
             IsCancelling = false;
@@ -626,8 +659,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _cts = null;
         }
 
-        // Alle noch ausstehenden Log-/Status-Meldungen der Worker zuerst anzeigen
-        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         if (summary != null) Finish(summary);
         else
         {
@@ -824,11 +855,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenSettings(string? page)
     {
-        var vm = new SettingsViewModel(Settings, Caps, FfmpegPath, FfprobePath);
+        var vm = new SettingsViewModel(Settings, Caps, FfmpegPath, FfprobePath, SelectedFile?.Info);
         vm.SelectPage(page ?? "norm");
         if (!await Host.ShowSettingsAsync(vm)) return;
 
         var toolsChanged = vm.FfmpegPath.Trim() != Settings.FfmpegPath || vm.FfprobePath.Trim() != Settings.FfprobePath;
+        var previousProfile = Settings.ActiveProfile;
         vm.ApplyTo(Settings);
         OutputFolder = Settings.Output;
         SaveSettings();
@@ -844,7 +876,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
         }
         RefreshAllTexts();
-        Host.RebuildMenu();
+        if (previousProfile != Settings.ActiveProfile) Host.RebuildMenu();
     }
 
     public void SaveSettings() => SettingsStore.Save(Settings);

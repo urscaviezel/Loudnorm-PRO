@@ -6,6 +6,20 @@ using LoudnormPro.Core.Settings;
 
 namespace LoudnormPro.Core.Tests;
 
+public class EncoderHintTests
+{
+    [Theory]
+    [InlineData(VideoModes.Vaapi, "[hevc_vaapi @ 123] Hardware does not support encoding at size 320x256 (constraints: width 512-8192 height 128-8192).", "error.vaapi_size")]
+    [InlineData(VideoModes.Vaapi, "[hevc_vaapi @ 123] Failed to create encode pipeline context: 19 (resolution not supported).", "error.vaapi_size")]
+    [InlineData(VideoModes.Vaapi, "[hevc_vaapi @ 123] Failed to create encode pipeline context: 1 (operation failed).", "error.vaapi_init")]
+    [InlineData(VideoModes.Vaapi, "[vost#0:0/hevc_vaapi @ 1] [enc:hevc_vaapi @ 2] Could not open encoder before EOF", "error.vaapi_init")]
+    [InlineData(VideoModes.Vaapi, "[aost#0:1/aac @ 123] Error while opening encoder", null)]
+    [InlineData(VideoModes.X265, "Hardware does not support encoding at size 320x240", null)]
+    [InlineData(VideoModes.Amf, "[hevc_amf @ 123] encoder->Init() failed with error 5", "error.amf_init_range")]
+    public void DetectsEncoderDiagnostic(string mode, string stderr, string? expected) =>
+        Assert.Equal(expected, LoudnormPipeline.EncoderHintKey(mode, stderr));
+}
+
 public class FileNamingTests
 {
     [Theory]
@@ -16,6 +30,25 @@ public class FileNamingTests
     [InlineData("Film", "Film")]
     public void CanonicalStem(string input, string expected) =>
         Assert.Equal(expected, FileNaming.CanonicalOutputStem(input));
+
+    [Theory]
+    [InlineData(1920, 1080, 2, "left_right", "HSBS", 1920, 2160)]
+    [InlineData(3840, 1080, 1, "left_right", "Full_SBS", 1920, 2160)]
+    [InlineData(1920, 1080, 0.5, "top_bottom", "HOU", 1920, 2160)]
+    public void AutoTagUsesStoredDimensions(int width, int height, double sar, string stereo,
+        string suffix, int convertedWidth, int convertedHeight)
+    {
+        var info = new MediaInfo(1, []) { Width = width, Height = height, PixelAspect = sar, StereoTag = stereo };
+        var geometry = new VideoGeometry { Mode = "tag" }.Resolve(info);
+        Assert.Equal((width, height, ""), geometry.Plan(info));
+        var root = Path.GetFullPath("inputs");
+        var options = ProcessingOptions.FromSettings(new AppSettings { TagMode = "none" }, "", "",
+            EncoderCapabilities.None, Path.GetFullPath("outputs")) with { Geometry = geometry };
+        var source = new SourceFile(Path.Combine(root, "Film.mkv"), root);
+        Assert.Equal($"Film_{suffix}.mkv", Path.GetFileName(OutputPlanner.FinalPath(source, options)));
+        var converted = (geometry with { Mode = "tb" }).Plan(info);
+        Assert.Equal((convertedWidth, convertedHeight), (converted.Width, converted.Height));
+    }
 
     [Fact]
     public void WebmBecomesMkv() => Assert.Equal(".mkv", FileNaming.OutputExtensionFor(@"C:\a\clip.WEBM"));

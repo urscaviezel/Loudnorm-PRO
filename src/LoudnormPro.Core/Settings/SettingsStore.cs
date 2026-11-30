@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LoudnormPro.Core.Platform;
+using LoudnormPro.Core.Processing;
 
 namespace LoudnormPro.Core.Settings;
 
@@ -43,6 +44,14 @@ public static class SettingsStore
             }
         }
         settings.Normalize();
+        var savedScale = settings.Profiles.FirstOrDefault(p => !string.IsNullOrEmpty(settings.ActiveProfile) &&
+            string.Equals(p.Name, settings.ActiveProfile, StringComparison.OrdinalIgnoreCase))?.Geometry;
+        settings.Geometry = settings.Geometry with
+        {
+            Width = savedScale?.Width ?? VideoGeometry.DefaultScaleWidth,
+            Height = savedScale?.Height ?? VideoGeometry.DefaultScaleHeight,
+            KeepAspect = savedScale?.KeepAspect ?? true,
+        };
         return settings;
     }
 

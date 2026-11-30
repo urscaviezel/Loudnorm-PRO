@@ -7,21 +7,28 @@ rem Parameter "nopause": ohne Pause am Ende (fuer den Build-Helfer)
 rem ------------------------------------------------------------------
 setlocal
 cd /d "%~dp0.."
+set "LOUDNORM_DOTNET="
+for /f "usebackq delims=" %%i in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\setup-windows.ps1 -FindDotNet`) do set "LOUDNORM_DOTNET=%%i"
+if not defined LOUDNORM_DOTNET (
+  echo .NET 10 SDK fehlt. Bitte tools\setup-windows.cmd starten.
+  set "RC=1"
+  goto :end
+)
 
 set "VERSION="
 for /f "tokens=3 delims=<>" %%v in ('findstr /c:"<Version>" Directory.Build.props') do set "VERSION=%%v"
-if "%VERSION%"=="" set "VERSION=2.0.0"
+if "%VERSION%"=="" set "VERSION=2.1.0"
 
-set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
-if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
+set "ISCC="
+for /f "usebackq delims=" %%i in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\setup-windows.ps1 -FindInno`) do set "ISCC=%%i"
 if not exist "%ISCC%" (
-  echo Inno Setup 6 wurde nicht gefunden: https://jrsoftware.org/isdl.php
+  echo Inno Setup 6 fehlt. Bitte tools\setup-windows.cmd starten.
   set "RC=1"
   goto :end
 )
 
 echo [1/2] Publish win-x64 (Version %VERSION%) ...
-dotnet publish src\LoudnormPro.App\LoudnormPro.App.csproj -c Release -r win-x64 --self-contained true ^
+"%LOUDNORM_DOTNET%" publish src\LoudnormPro.App\LoudnormPro.App.csproj -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:WindowsInstallerBuild=true -p:DebugType=none -o src\LoudnormPro.App\obj\installer-app
 if errorlevel 1 (
   set "RC=1"

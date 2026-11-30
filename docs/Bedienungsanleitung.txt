@@ -1,0 +1,80 @@
+﻿Loudnorm PRO – Bedienungsanleitung
+Version 2.1.0 für Windows, Linux und macOS
+
+Untertitel und Coverbilder
+Die Schalter unter «Video & Encoder» sind standardmässig aktiv und werden im Profil gespeichert. Bei MP4 und MOV wird WebVTT als zuschaltbare Textspur übernommen. Bei Video COPY steuert «Coverbilder übernehmen» die Übernahme eingebetteter Cover. Schalte es für MPEG-TS aus, wenn ein Cover den Export blockiert. WebM und Video-Neucodierung lassen eingebettete Cover weg.
+
+Erste Schritte
+Unter Windows den Installer verwenden oder das portable ZIP vollständig entpacken und LoudnormPRO.exe starten. Unter Linux das Archiv entpacken und ./Loudnorm_PRO/LoudnormPRO starten. Auf dem Mac Loudnorm PRO aus dem DMG nach Programme ziehen. Für die Verarbeitung werden FFmpeg und FFprobe benötigt. Bei Bedarf beide unter «Pfade & Tools» auswählen. Für einen Probelauf einen kurzen Clip und einen eigenen Ausgabeordner wählen.
+
+Erster Durchlauf und Hauptfenster
+Ziehe ein Video ins Fenster oder füge Dateien und Ordner über «Quellen» hinzu. Ordner werden mit Unterordnern eingelesen. Entfernen und Leeren bearbeiten die Liste. Im Reiter «Audiospuren» siehst du die Spuren der markierten Datei.
+
+Für einen ersten Export wähle unter «Datei» einen Ausgabeordner. Klicke unten links auf die aktiven Einstellungen und wähle zum Beispiel Auto · Deutsch, AAC, Video COPY und MKV. Starte mit F5. «Nur Analyse» misst zuerst probeweise die Lautheit.
+
+Rechts siehst du aktive Jobs, Gesamtfortschritt und Restzeit. Das Log lässt sich mit den Symbolen automatisch scrollen, kopieren, speichern oder leeren. Unten links öffnest du den Ausgabeordner.
+
+Normalisierung
+Wähle ein Lautheitsprofil als Ausgangspunkt, etwa Streaming / Web mit −16 LUFS oder EBU R128 mit −23 LUFS. Für eigene Werte wähle «Benutzerdefiniert».
+
+I bestimmt die mittlere Lautheit über die ganze Spur. −16 LUFS klingt im Mittel lauter als −23 LUFS. TP begrenzt die Signalspitzen in dBTP. LRA beschreibt die gewünschte Spannweite zwischen leisen und lauten Passagen.
+
+Spurauswahl
+Auto bevorzugt die erste passende Sprache und nimmt sonst die erste Audiospur. Für gemischte Musikvideos mit DEU, ENG oder UND ist das meist die passende Wahl. UND bedeutet, dass keine Sprache angegeben wurde.
+
+«Nur bevorzugte Sprache» verarbeitet alle passenden Spuren. Fehlt ein Treffer, nennt das Log den Filter und die gefundenen Sprach-Tags. In diesem Modus kannst du passende Spuren nach vorne setzen. «Alle Spuren» normalisiert jede Audiospur. Bei der Ausgabe werden die übrigen Audiospuren kopiert.
+
+Nur analysieren (messen, keine Dateien schreiben)
+«Nur analysieren» misst die gewählten Tonspuren und erzeugt kein Ausgabevideo. Lass die Option für den späteren Export ausgeschaltet.
+
+Messwerte liegen im Datenordner unter analysis-cache, beispielsweise Film.mkv.txt. Bei gleicher Quelle, Spur, Lautheitsziel und FFmpeg-Version kann ein neuer Export diese Messung auch nach einem Codec- oder Containerwechsel nutzen. Lösche die passende TXT-Datei, um die Messung zu wiederholen. Varianten können in Unterordnern liegen.
+
+Audio
+AAC eignet sich für MP4 und breite Geräteunterstützung. E-AC3 (Dolby Digital Plus) eignet sich etwa für Surround-Ton bei der Wiedergabe am Fernseher. Prüfe die Unterstützung deines Abspielgeräts.
+
+Opus komprimiert effizient und wird hier mit 48 kHz ausgegeben, etwa für WebM. PCM 24-bit speichert normalisierte Samples unkomprimiert in der Abtastrate der Quelle. Das braucht mehr Platz und eignet sich für den Schnitt.
+
+Bei komprimierten Codecs bestimmst du die Audio-Bitrate in kbit/s. Höhere Werte lassen dem Encoder mehr Platz. Bei PCM ergeben Kanäle, Abtastrate und Bittiefe die Datenrate.
+
+Zielformat
+MKV ist flexibel für Filme mit mehreren Spuren. MP4 ist für die Weitergabe verbreitet, MOV für den Schnitt und TS für Transportstreams. Auto orientiert sich an der Quelle und wechselt bei bestimmten Kombinationen den Container. AVI und M4V können über Auto erhalten bleiben.
+
+Für WebM wähle Opus und VP9 oder AV1. Mit Video COPY muss das Quellvideo bereits VP8, VP9 oder AV1 verwenden. Mitkopierte Tonspuren müssen Opus oder Vorbis sein und übernommene Untertitel WebVTT. VP9 und AV1 stehen zum Neucodieren auch für MP4 und MKV zur Verfügung.
+
+Video & Encoder
+COPY übernimmt das Bild ohne Qualitätsverlust. Wähle einen Encoder, wenn du auch das Bild neu komprimieren möchtest. H.264 eignet sich für breite Wiedergabe, HEVC für effiziente Kompression. x264 und x265 laufen auf der CPU. Hardwareoptionen hängen von Plattform, GPU und FFmpeg ab. Windows bietet H.264, HEVC und AV1 über NVENC oder AMF, sofern verfügbar. Unter Linux stehen je nach System NVENC oder VAAPI zur Verfügung. Auf macOS ist HEVC über VideoToolbox verfügbar.
+
+Bei NVENC reicht das Preset von P7 (mehr Qualität, langsamer) über P4 (ausgewogen) bis P1 (schneller). AMF bietet eigene Stufen. QP 14–27 steuert die Qualität, kleinere Zahlen ergeben meist grössere Dateien. Mit «Bitrate» gibst du stattdessen ein Datenbudget in Mbit/s vor, etwa 8 Mbit/s oder einen eigenen Wert. Der Dialog zeigt die Optionen des gewählten Encoders.
+
+Auflösung & 3D
+Unter «Video & Encoder» wählst du im Feld «Auflösung & 3D» das Ziel. COPY kopiert die Videospur bitgenau. «Video skalieren» passt die Auflösung an. Mit festem Seitenverhältnis berechnet Loudnorm die Breite aus der Zielhöhe und der Quelle. Bei ausgeschalteter Option stellst du Breite und Höhe unabhängig ein. Zum Skalieren oder Umbauen der Augenbilder wählst du einen verfügbaren Video-Encoder. Die Zielhöhe gilt für jede Datei. Die Breite ergibt sich aus dem Seitenverhältnis des jeweiligen Quellvideos. Das gesamte Bild wird auf die eingestellte Breite und Höhe gestreckt. Bei SBS gilt die Breite für beide Augen zusammen.
+
+3D-Filme auf der NAS: Wähle «Nur 3D-Kennzeichnung setzen (Videokopie)» und als Quellformat «Automatisch (pro Datei)». Für normalisierten Ton lässt du «Alle Tonspuren unverändert kopieren» ausgeschaltet und wählst die gewünschten Spuren unter «Normalisierung». Die Ausgabe ist eine MKV mit kopiertem Video und Stereo-Kennzeichnung.
+
+Die Automatik prüft Stereo-Metadaten, Hinweise im Dateinamen und Bildmasse. Bei unklarer Erkennung gibst du das bekannte Quellformat selbst an: SBS bedeutet nebeneinander, T/B übereinander. Half SBS halbiert die gespeicherte Breite pro Auge, Half T/B die Höhe. Prüfe bei manueller Wahl auch, welches Auge zuerst kommt.
+
+YouTube 3D für horizontale Filme: «Quellauflösung pro Auge» baut die Bilder ohne festes 4K-Ziel um. «2160p pro Auge» skaliert bei 16:9 jedes Auge auf 3840 × 2160 Pixel. Beide Presets schreiben eine MKV mit linkem Auge oben und Stereo-Kennzeichnung. Im 4K-Beispiel ergibt das insgesamt 3840 × 4320 Pixel. Die fertige Datei kannst du unter ihrem Ausgabenamen in YouTube Studio hochladen.
+
+Praxistest auf der Quest über die NAS: SKYBOX und 4XVR starteten sowohl Film_HSBS.mkv als auch Film_2160p-per-eye_Full_TB.mkv direkt in 3D. 4XVR wählte auch das richtige Seitenverhältnis. Bei SKYBOX musste für Full T/B «Full» manuell aktiviert werden. YouTube Studio erkannte den 4K-Testupload als 3D. Nach der Verarbeitung spielte YouTube die getesteten 16:9-Videos in 3D mit korrektem Seitenverhältnis ab.
+
+Jobs & Dateien
+Auto wählt die Anzahl paralleler Jobs. Reduziere sie manuell, wenn CPU, GPU oder Laufwerk ausgelastet sind. «Fortsetzen» überspringt fertige Dateien beim nächsten Lauf. Einen angefangenen Encode startet die App erneut.
+
+Im Überschreibmodus ersetzt die fertige Ausgabe das Original bei gleichem Container. Optional bleibt der Zeitstempel erhalten. Beim Containerwechsel entsteht eine separate Datei. Für einen Testlauf wähle einen eigenen Ausgabeordner.
+
+Unter «Nach Abschluss» wählst du die gewünschte Aktion, etwa Ruhezustand oder Herunterfahren. Benachrichtigungen und die Updatesuche beim Start lassen sich separat schalten.
+
+Pfade & Tools
+FFmpeg misst und kodiert. FFprobe liest Dauer, Codecs und Sprach-Tags. Fehlt eines der Tools, wähle unter «Pfade & Tools» die passende Programmdatei. Dort findest du auch Ausgabeordner, Temp-Arbeitsordner und Datenordner. Der Resume-Verlauf lässt sich getrennt vom Analyse-Cache löschen.
+
+Unter «Video & Encoder» kannst du einen Standardzusatz, einen eigenen Zusatz oder keinen Zusatz wählen. Der Zusatz steht direkt vor der Endung. Ohne Zusatz im selben Quellordner setzt die App bei separater Ausgabe zum Schutz der Quelle den Standardzusatz.
+
+Profile
+Speichere eine bewährte Kombination im Menü «Profile» unter einem eigenen Namen. Wähle das Profil dort erneut für den nächsten Lauf. Das Lautheitsprofil unter «Normalisierung» bestimmt nur die Messziele.
+
+Unter «Einstellungen» wechselst du Sprache und Design. Eigene Sprachdateien lassen sich über die Vorlage erstellen und neu laden. Unter Help → Quicktipps schaltest du die Mouseover-Hilfe mit On oder Off um.
+
+FFmpeg-Diagnose…
+Wenn ein Lauf fehlschlägt, lies im Log die Detailzeile zur betroffenen Datei. Bei ERROR_NO_MATCHING_AUDIO prüfe im Reiter «Audiospuren» die Sprache und schalte für einen Rückgriff auf Spur 1 auf Auto. Bei einem Containerfehler prüfe auch die unverändert kopierten Spuren. Das Log zeigt die ersten FFmpeg-Fehler und den Exitcode. Bei einem Stillstand mit AAC 384 kbit/s versuche 320 kbit/s oder einen kompatiblen anderen Audiocodec.
+
+Unter «Info» findest du Buildinformationen, Diagnose, Änderungsverlauf, Updatesuche, Projektseite und Datenordner. Für eine Fehlermeldung kannst du das Log speichern und die verwendeten Einstellungen angeben.

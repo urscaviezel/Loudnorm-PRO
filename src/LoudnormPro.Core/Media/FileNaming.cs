@@ -10,9 +10,9 @@ public static partial class FileNaming
 
     /// <summary>Alle moeglichen Ausgabe-Tags.</summary>
     public static readonly string[] AllTags =
-        { "_loudnorm", "_loudnorm_nvenc", "_loudnorm_amf", "_loudnorm_vaapi", "_loudnorm_vt", "_loudnorm_x265", "_loudnorm_x264", "_loudnorm_h264_nvenc" };
+        { "_loudnorm", "_loudnorm_nvenc", "_loudnorm_amf", "_loudnorm_vaapi", "_loudnorm_vt", "_loudnorm_x265", "_loudnorm_x264", "_loudnorm_h264_nvenc", "_loudnorm_h264_amf", "_loudnorm_vp9", "_loudnorm_av1", "_loudnorm_av1_nvenc", "_loudnorm_av1_amf", "_loudnorm_av1_vaapi" };
 
-    [GeneratedRegex(@"(?:_loudnorm(?:_(?:nvenc|vaapi|x265|x264|h264_nvenc|amf|vt))?)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:_loudnorm(?:_(?:nvenc|vaapi|x265|x264|h264_(?:nvenc|amf)|amf|vt|vp9|av1(?:_nvenc|_amf|_vaapi)?))?)$", RegexOptions.IgnoreCase)]
     private static partial Regex LoudnormSuffixRegex();
 
     [GeneratedRegex(@"_loudnorm($|_)", RegexOptions.IgnoreCase)]
@@ -34,11 +34,12 @@ public static partial class FileNaming
     /// Ausgabe-Container: WebM kann AAC/E-AC3/HEVC nicht aufnehmen -> MKV.
     /// Bei HEVC-Neukodierung: M4V (iPod-Muxer) -> MP4, AVI -> MKV.
     /// </summary>
-    public static string OutputExtensionFor(string inputPath, bool hevcReencode = false, string outputFormat = "auto", string audioCodec = "aac")
+    public static string OutputExtensionFor(string inputPath, bool hevcReencode = false, string outputFormat = "auto", string audioCodec = "aac", bool webmReencode = false)
     {
         if (IsExplicitFormat(outputFormat)) return "." + outputFormat;
         var ext = Path.GetExtension(inputPath).ToLowerInvariant();
-        if (ext == ".webm") return audioCodec == "libopus" && !hevcReencode ? ".webm" : ".mkv";
+        if (ext == ".webm") return audioCodec == "libopus" && (!hevcReencode || webmReencode) ? ".webm" : ".mkv";
+        if (webmReencode && ext is not (".mp4" or ".mkv")) return ".mkv";
         if (audioCodec == "libopus" && ext is ".mov" or ".avi" or ".m4v") return ".mkv";
         if (audioCodec == "pcm_s24le" && ext is ".ts" or ".m4v") return ".mkv";
         if (hevcReencode && ext == ".m4v") return ".mp4";

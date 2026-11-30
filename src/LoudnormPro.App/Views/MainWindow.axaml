@@ -81,7 +81,7 @@
         </Grid>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-          <Button Classes="primary footer" ToolTip.Tip="{l:T tip.start}" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" HotKey="F5">
+          <Button x:Name="StartButton" Classes="primary footer" ToolTip.Tip="{l:T tip.start}" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" HotKey="F5">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="icon filled" Data="{StaticResource IconPlay}" Width="13" Height="13" />
               <TextBlock Text="{Binding StartText}" />
@@ -201,10 +201,10 @@
           <Border Grid.Row="4" BorderBrush="{DynamicResource LnBorder}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="14,12,14,8">
             <StackPanel Spacing="8">
               <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Classes="label" Text="{l:T summary.title}" VerticalAlignment="Center" />
-                  <TextBlock Classes="muted" FontSize="11" Text="{Binding ProfileText}" IsVisible="{Binding HasProfile}" VerticalAlignment="Center" />
-                </StackPanel>
+                <WrapPanel>
+                  <TextBlock Classes="label" Margin="0,0,8,0" Text="{l:T summary.title}" VerticalAlignment="Center" />
+                  <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ProfileText}" IsVisible="{Binding HasProfile}" VerticalAlignment="Center" />
+                </WrapPanel>
                 <Button Grid.Column="1" Classes="link" Content="{l:T summary.change}" Command="{Binding OpenSettingsCommand}" CommandParameter="norm" />
               </Grid>
               <StackPanel>
@@ -214,7 +214,7 @@
                             Command="{Binding Command}"
                             CommandParameter="{Binding Page}" />
                   </DataTemplate>
-                  <ItemsPanelTemplate x:Key="ChipRow"><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                  <ItemsPanelTemplate x:Key="ChipRow"><WrapPanel /></ItemsPanelTemplate>
                 </StackPanel.Resources>
                 <ItemsControl ItemsSource="{Binding AudioChips}" ItemTemplate="{StaticResource SettingChip}" ItemsPanel="{StaticResource ChipRow}" />
                 <ItemsControl ItemsSource="{Binding VideoChips}" ItemTemplate="{StaticResource SettingChip}" ItemsPanel="{StaticResource ChipRow}" />

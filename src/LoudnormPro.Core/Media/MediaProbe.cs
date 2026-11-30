@@ -17,12 +17,12 @@ public sealed class MediaProbe
         {
             "-v", "error",
             "-show_entries",
-            "format=duration:stream=index,codec_type,codec_name,channels,channel_layout,sample_rate:stream_tags=language,title:stream_disposition=default,forced",
+            "format=duration:stream=index,codec_type,width,height,sample_aspect_ratio,codec_name,channels,channel_layout,sample_rate:stream_side_data=rotation,side_data_type,type,inverted:stream_tags=language,title,stereo_mode:stream_disposition=default,forced,attached_pic",
             "-of", "json",
             file,
         };
         var result = await ProcessRunner.RunAsync(_ffprobePath, args, TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
-        return Parse(result.StdOut);
+        return Parse(result.StdOut) with { FileName = Path.GetFileNameWithoutExtension(file) };
     }
 
     /// <summary>Parst die JSON-Ausgabe von ffprobe (oeffentlich fuer Tests).</summary>
@@ -30,7 +30,14 @@ public sealed class MediaProbe
     {
         double duration = 1.0;
         var streams = new List<AudioStreamInfo>();
+        var subtitleCodecs = new List<string>();
+        int width = 0, height = 0;
+        double aspect = 1;
+        string stereo = "";
+        bool rotated = false;
         var canCopyToWebm = true;
+        var hasCoverArt = false;
+        var incompatibleWebmAuxiliary = false;
         if (string.IsNullOrWhiteSpace(json))
             return new MediaInfo(duration, streams);
 
@@ -56,10 +63,53 @@ public sealed class MediaProbe
                     if (!string.Equals(type, "audio", StringComparison.OrdinalIgnoreCase))
                     {
                         var codec = s.TryGetProperty("codec_name", out var name) ? GetString(name) : "";
+                        if (type == "subtitle") subtitleCodecs.Add(codec);
+                        if (type == "video" && s.TryGetProperty("disposition", out var videoDisposition) &&
+                            videoDisposition.TryGetProperty("attached_pic", out var attachedPic) && attachedPic.GetInt32() == 1)
+                        {
+                            hasCoverArt = true;
+                            continue;
+                        }
+                        if (type == "video" && width == 0 && s.TryGetProperty("width", out var w) && s.TryGetProperty("height", out var h))
+                        {
+                            width = w.GetInt32();
+                            height = h.GetInt32();
+                            if (s.TryGetProperty("sample_aspect_ratio", out var sar))
+                            {
+                                var pair = GetString(sar).Split(':');
+                                if (pair.Length == 2 && int.TryParse(pair[0], out int x) && int.TryParse(pair[1], out int y) && x > 0 && y > 0)
+                                    aspect = (double)x / y;
+                            }
+                            if (s.TryGetProperty("side_data_list", out var sideList))
+                                rotated = sideList.EnumerateArray().Any(side => side.TryGetProperty("rotation", out var angle) && angle.GetInt32() % 360 != 0);
+                            if (s.TryGetProperty("side_data_list", out var sides) && sides.EnumerateArray().Any(side =>
+                                side.TryGetProperty("rotation", out var rot) && Math.Abs(rot.GetInt32() % 180) == 90))
+                            {
+                                (width, height) = (height, width);
+                                aspect = 1 / aspect;
+                            }
+                            if (s.TryGetProperty("tags", out var vt)) stereo = GetTag(vt, "stereo_mode");
+                            if (stereo.Length == 0 && sides.ValueKind == JsonValueKind.Array)
+                            {
+                                foreach (var side in sides.EnumerateArray())
+                                {
+                                    if (GetTag(side, "side_data_type") != "Stereo 3D") continue;
+                                    bool inverted = GetTag(side, "inverted") == "1";
+                                    stereo = GetTag(side, "type") switch
+                                    {
+                                        "side by side" => inverted ? "right_left" : "left_right",
+                                        "top and bottom" => inverted ? "bottom_top" : "top_bottom",
+                                        _ => "unsupported",
+                                    };
+                                    break;
+                                }
+                            }
+                        }
+                        incompatibleWebmAuxiliary |= type is not ("video" or "subtitle");
                         canCopyToWebm &= type switch
                         {
                             "video" => codec is "vp8" or "vp9" or "av1",
-                            "subtitle" => codec == "webvtt",
+                            "subtitle" => true, // Checked separately when subtitles are included.
                             _ => false,
                         };
                         continue;
@@ -89,7 +139,7 @@ public sealed class MediaProbe
             // unvollstaendige Ausgabe -> leere Info
         }
 
-        return new MediaInfo(duration, streams) { CanCopyOtherStreamsToWebm = canCopyToWebm };
+        return new MediaInfo(duration, streams) { SubtitleCodecs = subtitleCodecs, CanCopyOtherStreamsToWebm = canCopyToWebm, HasCoverArt = hasCoverArt, HasWebmIncompatibleAuxiliaryStreams = incompatibleWebmAuxiliary, Width = width, Height = height, PixelAspect = aspect, RotatedVideo = rotated, StereoTag = stereo };
     }
 
     private static string GetString(JsonElement e) => e.ValueKind switch

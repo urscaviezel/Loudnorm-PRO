@@ -34,7 +34,9 @@ public sealed class BatchProcessor
             .ToList();
 
         var resumeSkipped = 0;
-        if (_o.Resume && !_o.AnalyzeOnly)
+        // Auto-tag filenames are known only after probing each source. PrepareAsync
+        // checks the resolved destination before starting analysis or encoding.
+        if (_o.Resume && !_o.AnalyzeOnly && !(_o.Geometry.Mode == "tag" && _o.Geometry.Layout == "auto" && !_o.OverwriteOriginal))
         {
             var (remaining, skipped) = _resume.Filter(files, expectedPath: f => OutputPlanner.FinalPath(f, _o));
             foreach (var f in files.Except(remaining))
@@ -263,7 +265,9 @@ public sealed class BatchProcessor
             default:
                 _obs.Log(LogLevel.Error, $"{prefix} ✗ {r.Status} — {r.DisplayName}");
                 if (!string.IsNullOrWhiteSpace(r.Details))
-                    _obs.Log(LogLevel.Muted, "    " + r.Details);
+                    _obs.Log(LogLevel.Warning, "    " + r.Details);
+                if (!string.IsNullOrWhiteSpace(r.DiagnosticDetails))
+                    _obs.Log(LogLevel.Muted, "    " + r.DiagnosticDetails);
                 break;
         }
     }
@@ -277,7 +281,7 @@ public sealed class BatchProcessor
             w.WriteLine(Csv.Line("File", "Output", "Status", "Phase", "Details", "LUFS_Before", "LUFS_After", "Seconds"));
             foreach (var r in results.OrderBy(r => r.File, StringComparer.OrdinalIgnoreCase))
             {
-                w.WriteLine(Csv.Line(r.File, r.Output, r.Status, r.Phase, r.Details,
+                w.WriteLine(Csv.Line(r.File, r.Output, r.Status, r.Phase, r.LogDetails,
                     r.MeasuredBefore?.ToString("0.0", CultureInfo.InvariantCulture),
                     r.MeasuredAfter?.ToString("0.0", CultureInfo.InvariantCulture),
                     r.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)));

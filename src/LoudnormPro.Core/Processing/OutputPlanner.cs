@@ -1,4 +1,7 @@
 using LoudnormPro.Core.Media;
+using System.Text.RegularExpressions;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace LoudnormPro.Core.Processing;
 
@@ -12,7 +15,7 @@ public static class OutputPlanner
         var input = Path.GetFullPath(source.Path);
         var stem = Path.GetFileNameWithoutExtension(input);
         var ext = Path.GetExtension(input);
-        var outExt = FileNaming.OutputExtensionFor(input, o.Video.IsReencode, o.OutputFormat, o.AudioCodec);
+        var outExt = FileNaming.OutputExtensionFor(input, o.Video.IsReencode, o.OutputFormat, o.AudioCodec, VideoModes.IsVp9OrAv1(o.Video.Mode));
         var containerChanges = !string.Equals(outExt, ext, StringComparison.OrdinalIgnoreCase);
 
         // Muss der Container wechseln (WebM -> MKV, M4V+HEVC -> MP4), bleibt die Quelle erhalten.
@@ -23,11 +26,11 @@ public static class OutputPlanner
         {
             string tempDir;
             string tmpName;
-            if (o.Video.Mode == VideoModes.Amf || string.IsNullOrWhiteSpace(o.TempWorkDir))
+            if (VideoModes.UsesAmf(o.Video.Mode) || string.IsNullOrWhiteSpace(o.TempWorkDir))
             {
                 // Neben der Quelle: gleiche Festplatte -> atomares Ersetzen (v1: nur AMF)
                 tempDir = Path.GetDirectoryName(input)!;
-                tmpName = o.Video.Mode == VideoModes.Amf ? $"{stem}.__ln_tmp_amf__{ext}" : $"{stem}.__ln_tmp__{ext}";
+                tmpName = VideoModes.UsesAmf(o.Video.Mode) ? $"{stem}.__ln_tmp_amf__{ext}" : $"{stem}.__ln_tmp__{ext}";
             }
             else
             {
@@ -46,7 +49,7 @@ public static class OutputPlanner
     public static string FinalPath(SourceFile source, ProcessingOptions o)
     {
         var input = Path.GetFullPath(source.Path);
-        var outExt = FileNaming.OutputExtensionFor(input, o.Video.IsReencode, o.OutputFormat, o.AudioCodec);
+        var outExt = FileNaming.OutputExtensionFor(input, o.Video.IsReencode, o.OutputFormat, o.AudioCodec, VideoModes.IsVp9OrAv1(o.Video.Mode));
         if (o.OverwriteOriginal && !o.AnalyzeOnly && string.Equals(outExt, Path.GetExtension(input), StringComparison.OrdinalIgnoreCase))
             return input;
         var root = Path.GetFullPath(source.Root);
@@ -63,7 +66,41 @@ public static class OutputPlanner
             "none" when !SamePath(Path.TrimEndingDirectorySeparator(targetDir), Path.GetDirectoryName(input)!) => "",
             _ => o.Video.Tag,
         };
-        return Path.Combine(targetDir, Path.GetFileNameWithoutExtension(input) + tag + outExt);
+        var stem = Path.GetFileNameWithoutExtension(input);
+        if (o.Geometry.Stereo)
+        {
+            // Keep conflicting input-layout hints away from filename-based stereo detection.
+            var clean = Regex.Replace(stem,
+                @"(?<![a-z0-9])(?:(?:full|half|f|h)[ ._-]*)?(?:sbs|tb|tab|ou|side[ ._-]*by[ ._-]*side|over[ ._-]*under|top[ ._-]*bottom|3dh|3dv|lr|rl)(?![a-z0-9])",
+                "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (clean != stem)
+            {
+                // Inputs differing only by their layout marker still need distinct output paths.
+                var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stem)))[..8];
+                stem = clean.Trim(' ', '.', '_', '-') + "_" + id;
+            }
+            if (o.CopyAudio) tag += "_acopy";
+            if (o.Geometry.Mode == "tb4k") tag += "_2160p-per-eye";
+            if (o.Geometry.Mode == "tag")
+            {
+                if (o.Geometry.RightFirst) tag += "_RightFirst";
+                tag += o.Geometry.Layout switch
+                {
+                    "full-sbs" => "_Full_SBS", "half-sbs" => "_HSBS",
+                    "full-tb" => "_Full_TB", "half-tb" => "_HOU",
+                    "unknown-sbs" => "_SBS", "unknown-tb" => "_TB",
+                    _ => "_3D",
+                };
+            }
+            else tag += "_Full_TB";
+        }
+        else if (o.Geometry.Active)
+        {
+            var g = o.Geometry;
+            tag += g.KeepAspect ? $"_{g.Height}p" : $"_{g.Width}x{g.Height}";
+            if (o.CopyAudio) tag += "_acopy";
+        }
+        return Path.Combine(targetDir, stem + tag + outExt);
     }
 
     public static bool SamePath(string a, string b)

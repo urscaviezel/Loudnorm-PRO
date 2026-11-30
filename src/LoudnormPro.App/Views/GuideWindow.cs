@@ -20,7 +20,8 @@ public sealed class GuideWindow : Window
         ("help.start", "help.workflow"), ("settings.norm.title", "help.targets"),
         ("settings.norm.track_mode", "help.tracks"), ("settings.norm.analyze_only", "help.cache"),
         ("settings.audio.title", "help.codecs"), ("video.format", "help.containers"),
-        ("settings.video.title", "help.video"), ("settings.jobs.title", "help.jobs"),
+        ("settings.video.title", "help.video"), ("geometry.title", "help.geometry"),
+        ("settings.jobs.title", "help.jobs"),
         ("settings.tools.title", "help.paths"), ("menu.settings.profiles", "help.profiles"),
         ("menu.info.diagnostics", "help.diagnostics")
     };

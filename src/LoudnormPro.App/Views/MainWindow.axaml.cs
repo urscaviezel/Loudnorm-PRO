@@ -324,6 +324,11 @@ public partial class MainWindow : Window, IMainHost
         var w = new SettingsWindow(vm, this);
         w.Classes.Set("tipsOff", !_vm.Settings.QuickTips);
         var result = await w.ShowDialog<bool?>(this);
+        if (result == true)
+        {
+            Activate();
+            if (StartButton.IsEffectivelyEnabled) StartButton.Focus();
+        }
         return result == true;
     }
 }

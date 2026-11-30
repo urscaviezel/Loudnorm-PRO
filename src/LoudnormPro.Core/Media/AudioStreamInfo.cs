@@ -29,5 +29,14 @@ public sealed record AudioStreamInfo
 
 public sealed record MediaInfo(double DurationSeconds, IReadOnlyList<AudioStreamInfo> AudioStreams)
 {
+    public IReadOnlyList<string> SubtitleCodecs { get; init; } = [];
+    public int Width { get; init; }
+    public int Height { get; init; }
+    public double PixelAspect { get; init; } = 1;
+    public string FileName { get; init; } = "";
+    public bool RotatedVideo { get; init; }
+    public string StereoTag { get; init; } = "";
     public bool CanCopyOtherStreamsToWebm { get; init; } = true;
+    public bool HasWebmIncompatibleAuxiliaryStreams { get; init; }
+    public bool HasCoverArt { get; init; }
 }

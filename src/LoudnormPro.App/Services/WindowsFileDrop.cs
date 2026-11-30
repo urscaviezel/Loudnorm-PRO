@@ -36,9 +36,21 @@ public static class WindowsFileDrop
             ChangeWindowMessageFilterEx(hwnd, WM_COPYDATA, MSGFLT_ALLOW, IntPtr.Zero);
             ChangeWindowMessageFilterEx(hwnd, WM_COPYGLOBALDATA, MSGFLT_ALLOW, IntPtr.Zero);
             DragAcceptFiles(hwnd, true);
+            // Avalonia can rewrite the extended window style (and clear WS_EX_ACCEPTFILES).
+            // Restore the flag after style changes so the Explorer drop target stays active.
 
             _hook = (IntPtr h, uint msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
             {
+                if (msg == 0x007D && wParam == -20) // WM_STYLECHANGED, GWL_EXSTYLE
+                {
+                    int newStyle = Marshal.ReadInt32(lParam, sizeof(int));
+                    if ((newStyle & 0x10) == 0) // WS_EX_ACCEPTFILES
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            if (window.TryGetPlatformHandle()?.Handle == h)
+                                DragAcceptFiles(h, true);
+                        });
+                }
                 if (msg != WM_DROPFILES) return IntPtr.Zero;
                 handled = true;
                 var files = ReadDrop(wParam);

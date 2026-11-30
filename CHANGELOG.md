@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.1.0
+
+### Neu
+
+- Video skalieren mit Zielbreite und Zielhöhe sowie wahlweise festem Seitenverhältnis.
+- 3D-Kennzeichnung für SBS und Top/Bottom per Videokopie. Zwei YouTube-3D-Presets erzeugen Top/Bottom-MKV mit Stereo-Metadaten.
+- VP9 und AV1 per CPU. AV1 zusätzlich per NVENC, AMF und VAAPI. H.264 und HEVC per AMF werden unter Windows separat per Testcodierung geprüft.
+- WebM-Export mit Opus und VP9 oder AV1. Video COPY unterstützt WebM-kompatible Quellen.
+- Schalter für Untertitel und Coverbilder. WebVTT wird bei MP4 und MOV in eine zuschaltbare Textspur umgewandelt.
+
+### Verbessert
+
+- Verständliche Hinweise zu Codec-, Container- und Encoderfehlern. Das Protokoll hält die ersten FFmpeg-Fehler und den Exitcode fest.
+- FFmpeg-Stillstand beim AAC-Export mit 384 kbit/s wird erkannt und mit Alternativen gemeldet.
+- Verbesserte Fortschrittsanzeige beim Ersetzen von Originalen, flexiblere Anzeige der aktiven Einstellungen und Korrekturen bei Drag-and-drop und Quicktipps.
+
 ## v2.0.0
 
 ### Neu
